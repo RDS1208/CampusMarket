@@ -11,6 +11,7 @@ namespace CampusMarket.Data
         }
 
         public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Product> Products => Set<Product>();
         public DbSet<SellerRequest> SellerRequests { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -31,6 +32,17 @@ namespace CampusMarket.Data
                 entity.HasIndex(request => request.UserId)
                     .IsUnique()
                     .HasFilter($"[Status] = {(int)SellerRequestStatus.Pending}");
+            });
+
+            builder.Entity<Product>(entity =>
+            {
+                entity.Property(p => p.Price).HasPrecision(18, 2);
+
+                // La ștergerea unei categorii se șterg automat toate anunțurile din ea (0.2p)
+                entity.HasOne(p => p.Category)
+                      .WithMany(c => c.Products)
+                      .HasForeignKey(p => p.CategoryId)
+                      .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
