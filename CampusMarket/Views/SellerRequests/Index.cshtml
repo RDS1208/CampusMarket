@@ -1,0 +1,49 @@
+@model IReadOnlyList<SellerRequest>
+@{
+    ViewData["Title"] = "Devino vânzător";
+    var pending = Model.Any(request => request.Status == SellerRequestStatus.Pending);
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (TempData["SellerRequestMessage"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
+
+@if (User.IsInRole(RoleNames.Seller))
+{
+    <p>Ai rolul de vânzător.</p>
+}
+else if (pending)
+{
+    <p>Cererea ta așteaptă o decizie din partea administratorului.</p>
+}
+else
+{
+    <form asp-action="Create" method="post" class="mb-3">
+        <button type="submit" class="btn btn-primary">Trimite cererea</button>
+    </form>
+}
+
+@if (Model.Count > 0)
+{
+    <h2>Cererile mele</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Data trimiterii</th>
+                <th scope="col">Stare</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var request in Model)
+            {
+                <tr>
+                    <td>@request.CreatedAt.ToString("dd.MM.yyyy")</td>
+                    <td>@Html.DisplayFor(_ => request.Status)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
