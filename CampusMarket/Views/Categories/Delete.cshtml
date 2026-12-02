@@ -1,0 +1,27 @@
+﻿@model CampusMarket.Models.Category
+
+@{
+    ViewData["Title"] = "Șterge categorie";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body">
+                <h3 class="card-title text-danger mb-3">Confirmare ștergere</h3>
+                <p>Ești sigur că vrei să ștergi categoria <strong>@Model.Name</strong>?</p>
+                <div class="alert alert-warning small">
+                    Atenție: ștergerea categoriei va șterge automat și toate anunțurile din ea!
+                </div>
+
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">Da, șterge</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Renunță</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
