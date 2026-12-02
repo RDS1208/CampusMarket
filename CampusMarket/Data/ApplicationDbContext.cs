@@ -10,11 +10,17 @@ namespace CampusMarket.Data
         {
         }
 
+        public DbSet<Category> Categories => Set<Category>();
         public DbSet<SellerRequest> SellerRequests { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<Category>(entity =>
+            {
+                entity.HasIndex(category => category.Name).IsUnique();
+            });
 
             builder.Entity<SellerRequest>(entity =>
             {
