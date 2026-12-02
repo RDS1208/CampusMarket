@@ -1,13 +1,18 @@
-﻿using CampusMarket.Models;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using CampusMarket.Models;
 
 namespace CampusMarket.Data
 {
-    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext(options)
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+        {
+        }
+
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
+        public DbSet<SellerRequest> SellerRequests { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -15,7 +20,18 @@ namespace CampusMarket.Data
 
             builder.Entity<Category>(entity =>
             {
-                entity.HasIndex(c => c.Name).IsUnique();
+                entity.HasIndex(category => category.Name).IsUnique();
+            });
+
+            builder.Entity<SellerRequest>(entity =>
+            {
+                entity.HasOne(request => request.User)
+                    .WithMany()
+                    .HasForeignKey(request => request.UserId);
+                entity.Property(request => request.Status).IsConcurrencyToken();
+                entity.HasIndex(request => request.UserId)
+                    .IsUnique()
+                    .HasFilter($"[Status] = {(int)SellerRequestStatus.Pending}");
             });
 
             builder.Entity<Product>(entity =>
