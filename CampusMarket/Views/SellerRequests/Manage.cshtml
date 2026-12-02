@@ -1,0 +1,49 @@
+@model IReadOnlyList<SellerRequest>
+@{
+    ViewData["Title"] = "Cereri de vânzător";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (TempData["SellerRequestMessage"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p>Nu sunt cereri în așteptare.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Utilizator</th>
+                    <th scope="col">Data trimiterii</th>
+                    <th scope="col">Decizie</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var request in Model)
+                {
+                    <tr>
+                        <td>@(request.User?.Email ?? request.User?.UserName ?? request.UserId)</td>
+                        <td>@request.CreatedAt.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2">
+                                <form asp-action="Approve" asp-route-id="@request.Id" method="post">
+                                    <button type="submit" class="btn btn-primary btn-sm">Aprobă</button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@request.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Respinge</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
