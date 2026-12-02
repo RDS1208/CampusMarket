@@ -11,5 +11,6 @@ namespace CampusMarket.Models
         [StringLength(100, ErrorMessage = "Numele categoriei poate avea maxim 100 de caractere.")]
         [Display(Name = "Nume categorie")]
         public string Name { get; set; } = string.Empty;
+        public ICollection<Product> Products { get; set; } = new List<Product>();
     }
 }

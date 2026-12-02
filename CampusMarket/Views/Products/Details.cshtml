@@ -1,0 +1,69 @@
+﻿@model CampusMarket.Models.Product
+
+@{
+    ViewData["Title"] = Model.Title;
+
+    var conditionLabel = Model.Condition switch
+    {
+        CampusMarket.Models.ProductCondition.Nou => "Nou",
+        CampusMarket.Models.ProductCondition.CaNou => "Ca nou",
+        _ => "Folosit"
+    };
+
+    var (statusLabel, statusClass) = Model.Status switch
+    {
+        CampusMarket.Models.ProductStatus.Approved => ("Aprobat", "bg-success"),
+        CampusMarket.Models.ProductStatus.Rejected => ("Respins", "bg-danger"),
+        _ => ("În așteptare", "bg-warning text-dark")
+    };
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Înapoi la catalog</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="row g-0">
+        <div class="col-md-5 p-3 d-flex align-items-center justify-content-center bg-light">
+            <img src="@Model.ImagePath" alt="@Model.Title" class="product-detail-img" />
+        </div>
+        <div class="col-md-7">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-secondary">@Model.Category?.Name</span>
+                    <span class="badge bg-info text-dark">Stare produs: @conditionLabel</span>
+                    <span class="badge @statusClass">Status anunț: @statusLabel</span>
+                </div>
+
+                <h2 class="card-title fw-bold mb-2">@Model.Title</h2>
+                <h3 class="text-primary fw-bold mb-3">@Model.Price.ToString("0.00") RON</h3>
+
+                <p class="mb-3">
+                    <strong>Stoc disponibil:</strong>
+                    @if (Model.Stock > 0)
+                    {
+                        <span class="text-success fw-semibold">@Model.Stock buc.</span>
+                    }
+                    else
+                    {
+                        <span class="text-danger fw-semibold">Produsul nu mai este disponibil.</span>
+                    }
+                </p>
+
+                <h5>Descriere</h5>
+                <p class="card-text" style="white-space: pre-line;">@Model.Description</p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.AdminFeedback))
+                {
+                    <div class="alert alert-warning mt-3">
+                        <strong>Feedback administrator:</strong> @Model.AdminFeedback
+                    </div>
+                }
+
+                <p class="text-muted small mt-4 mb-0">
+                    Publicat la: @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
