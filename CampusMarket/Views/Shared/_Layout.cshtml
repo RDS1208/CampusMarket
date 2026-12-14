@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="ro">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,31 +11,72 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3" lang="ro" aria-label="Navigare principală">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-3" lang="ro" aria-label="Navigare principală">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Campus Market</a>
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">Campus Market</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation"
                         aria-expanded="false" aria-label="Meniu principal">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div id="main-navigation" class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div id="main-navigation" class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Acasă</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark fw-semibold" asp-area="" asp-controller="Products" asp-action="Index">Catalog</a>
+                        </li>
+
+                        <!-- Categorii dinamice pentru filtrare -->
+                        @await Component.InvokeAsync("CategoriesMenu")
+
                         @if (User.IsInRole(RoleNames.User))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="SellerRequests" asp-action="Index">@(User.IsInRole(RoleNames.Seller) ? "Cererile mele" : "Devino vânzător")</a>
                             </li>
                         }
+
+                        @if (User.IsInRole(RoleNames.Seller))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-primary fw-semibold" href="#" id="sellerDropdown"
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Vânzător
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="sellerDropdown">
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="MyProducts">Anunțurile mele</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Create">+ Propune anunț</a>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+
                         @if (User.IsInRole(RoleNames.Admin))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="SellerRequests" asp-action="Manage">Cereri de vânzător</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="SellerRequests" asp-action="ActiveSellers">Vânzători activi</a>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-danger fw-semibold" href="#" id="adminDropdown"
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Administrare
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Moderation">Moderare anunțuri</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="Categories" asp-action="Index">Gestionare categorii</a>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="SellerRequests" asp-action="Manage">Cereri de vânzător</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="SellerRequests" asp-action="ActiveSellers">Vânzători activi</a>
+                                    </li>
+                                </ul>
                             </li>
                         }
                     </ul>
@@ -46,6 +87,21 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Închide"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Închide"></button>
+                </div>
+            }
+
             @RenderBody()
         </main>
     </div>
