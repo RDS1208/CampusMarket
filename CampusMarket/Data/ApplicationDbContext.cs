@@ -17,6 +17,7 @@ namespace CampusMarket.Data
         public DbSet<Favorite> Favorites => Set<Favorite>();
         public DbSet<Reservation> Reservations => Set<Reservation>();
         public DbSet<ReservationItem> ReservationItems => Set<ReservationItem>();
+        public DbSet<Review> Reviews => Set<Review>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -72,6 +73,22 @@ namespace CampusMarket.Data
                     .WithMany(reservation => reservation.Items)
                     .HasForeignKey(item => item.ReservationId);
                 entity.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId);
+            });
+
+            builder.Entity<Review>(entity =>
+            {
+                entity.HasOne(review => review.Product)
+                    .WithMany(product => product.Reviews)
+                    .HasForeignKey(review => review.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(review => review.User)
+                    .WithMany(user => user.Reviews)
+                    .HasForeignKey(review => review.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(review => new { review.ProductId, review.UserId })
+                    .IsUnique();
             });
         }
     }

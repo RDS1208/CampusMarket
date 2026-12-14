@@ -83,5 +83,7 @@ namespace CampusMarket.Models
         public string SellerId { get; set; } = string.Empty;
         // Utilizatorul care a propus anunțul.
         // public ApplicationUser? Seller { get; set; }
+
+        public ICollection<Review> Reviews { get; set; } = new List<Review>();
     }
 }

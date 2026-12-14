@@ -1,0 +1,33 @@
+@model ReviewInputViewModel
+@{
+    ViewData["Title"] = "Review produs";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<form asp-action="Save" method="post">
+    <input asp-for="ProductId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="Rating" class="form-label"></label>
+        <select asp-for="Rating" class="form-select">
+            <option value="">Fără rating</option>
+            <option value="1">1 stea</option>
+            <option value="2">2 stele</option>
+            <option value="3">3 stele</option>
+            <option value="4">4 stele</option>
+            <option value="5">5 stele</option>
+        </select>
+        <span asp-validation-for="Rating" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Comment" class="form-label"></label>
+        <textarea asp-for="Comment" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Comment" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Salvează review-ul</button>
+    <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">Înapoi la anunț</a>
+</form>

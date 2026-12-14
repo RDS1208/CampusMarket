@@ -83,6 +83,8 @@ namespace CampusMarket.Controllers
         {
             var product = await _context.Products
                 .Include(p => p.Category)
+                .Include(p => p.Reviews)
+                    .ThenInclude(review => review.User)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
             if (product == null)
@@ -95,6 +97,14 @@ namespace CampusMarket.Controllers
             {
                 return NotFound();
             }
+
+            var ratings = product.Reviews
+                .Where(review => review.Rating.HasValue)
+                .Select(review => review.Rating!.Value)
+                .ToList();
+            ViewBag.AverageRating = ratings.Count == 0 ? (double?)null : ratings.Average();
+            ViewBag.RatingCount = ratings.Count;
+            ViewBag.CurrentUserId = _userManager.GetUserId(User);
 
             return View(product);
         }
@@ -181,6 +191,22 @@ namespace CampusMarket.Controllers
                 .OrderBy(product => product.CreatedAt)
                 .ToListAsync();
             return View(pending);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> All()
+        {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
+            var products = await _context.Products
+                .Include(product => product.Category)
+                .OrderByDescending(product => product.CreatedAt)
+                .ToListAsync();
+
+            return View(products);
         }
 
         [HttpPost]

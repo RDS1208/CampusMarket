@@ -26,8 +26,6 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark fw-semibold" asp-area="" asp-controller="Products" asp-action="Index">Catalog</a>
                         </li>
-
-                        <!-- Categorii dinamice pentru filtrare -->
                         @await Component.InvokeAsync("CategoriesMenu")
 
                         @if (User.Identity?.IsAuthenticated == true)
@@ -54,16 +52,10 @@
                         {
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-primary fw-semibold" href="#" id="sellerDropdown"
-                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    Vânzător
-                                </a>
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">Vânzător</a>
                                 <ul class="dropdown-menu" aria-labelledby="sellerDropdown">
-                                    <li>
-                                        <a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="MyProducts">Anunțurile mele</a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Create">+ Propune anunț</a>
-                                    </li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="MyProducts">Anunțurile mele</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Create">Adaugă anunț</a></li>
                                 </ul>
                             </li>
                         }
@@ -72,23 +64,14 @@
                         {
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-danger fw-semibold" href="#" id="adminDropdown"
-                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    Administrare
-                                </a>
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">Administrare</a>
                                 <ul class="dropdown-menu" aria-labelledby="adminDropdown">
-                                    <li>
-                                        <a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Moderation">Moderare anunțuri</a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-area="" asp-controller="Categories" asp-action="Index">Gestionare categorii</a>
-                                    </li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="Moderation">Aprobare anunțuri</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Products" asp-action="All">Vezi toate anunțurile</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Categories" asp-action="Index">Gestionare categorii</a></li>
                                     <li><hr class="dropdown-divider" /></li>
-                                    <li>
-                                        <a class="dropdown-item" asp-area="" asp-controller="SellerRequests" asp-action="Manage">Cereri de vânzător</a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-area="" asp-controller="SellerRequests" asp-action="ActiveSellers">Vânzători activi</a>
-                                    </li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="SellerRequests" asp-action="Manage">Cereri de vânzător</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="SellerRequests" asp-action="ActiveSellers">Vânzători activi</a></li>
                                 </ul>
                             </li>
                         }

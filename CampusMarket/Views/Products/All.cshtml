@@ -1,0 +1,39 @@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Toate anunțurile";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (Model.Count == 0)
+{
+    <p>Nu există anunțuri în platformă.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Anunț</th>
+                    <th scope="col">Categorie</th>
+                    <th scope="col">Preț</th>
+                    <th scope="col">Stoc</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model)
+                {
+                    <tr>
+                        <td><a asp-action="Details" asp-route-id="@product.Id">@product.Title</a></td>
+                        <td>@product.Category?.Name</td>
+                        <td>@product.Price.ToString("0.00") RON</td>
+                        <td>@product.Stock</td>
+                        <td>@Html.DisplayFor(_ => product.Status)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
