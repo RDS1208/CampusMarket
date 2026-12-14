@@ -13,6 +13,7 @@ namespace CampusMarket.Data
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
         public DbSet<SellerRequest> SellerRequests { get; set; }
+        public DbSet<Review> Reviews => Set<Review>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -41,6 +42,22 @@ namespace CampusMarket.Data
                       .WithMany(c => c.Products)
                       .HasForeignKey(p => p.CategoryId)
                       .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Review>(entity =>
+            {
+                entity.HasOne(review => review.Product)
+                    .WithMany(product => product.Reviews)
+                    .HasForeignKey(review => review.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(review => review.User)
+                    .WithMany(user => user.Reviews)
+                    .HasForeignKey(review => review.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(review => new { review.ProductId, review.UserId })
+                    .IsUnique();
             });
         }
     }

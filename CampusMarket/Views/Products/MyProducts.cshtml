@@ -20,16 +20,23 @@ else
             <thead>
                 <tr>
                     <th scope="col">Anunț</th>
-                    <th scope="col">Stare</th>
+                    <th scope="col">Status anunț</th>
                     <th scope="col">Acțiuni</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var product in Model)
                 {
+                    var statusClass = product.Status switch
+                    {
+                        ProductStatus.Approved => "text-bg-success",
+                        ProductStatus.Rejected => "text-bg-danger",
+                        _ => "text-bg-warning"
+                    };
+
                     <tr>
                         <td><a asp-action="Details" asp-route-id="@product.Id">@product.Title</a></td>
-                        <td>@Html.DisplayFor(_ => product.Status)</td>
+                        <td><span class="badge @statusClass">@Html.DisplayFor(_ => product.Status)</span></td>
                         <td>
                             <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@product.Id">Editează</a>
                             <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@product.Id">Șterge</a>

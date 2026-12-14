@@ -23,14 +23,35 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Acasă</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Products" asp-action="Index">Catalog</a>
+                        </li>
                         @if (User.IsInRole(RoleNames.User))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="SellerRequests" asp-action="Index">@(User.IsInRole(RoleNames.Seller) ? "Cererile mele" : "Devino vânzător")</a>
                             </li>
                         }
+                        @if (User.IsInRole(RoleNames.Seller))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Products" asp-action="Create">Adaugă anunț</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Products" asp-action="MyProducts">Anunțurile mele</a>
+                            </li>
+                        }
                         @if (User.IsInRole(RoleNames.Admin))
                         {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categorii</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Products" asp-action="Moderation">Aprobare anunțuri</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Products" asp-action="All">Vezi toate anunțurile</a>
+                            </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="SellerRequests" asp-action="Manage">Cereri de vânzător</a>
                             </li>
