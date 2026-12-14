@@ -9,13 +9,24 @@ using Microsoft.EntityFrameworkCore;
 namespace CampusMarket.Controllers;
 
 [Authorize]
-public class SellerRequestsController(ApplicationDbContext db, UserManager<ApplicationUser> users) : Controller
+public class SellerRequestsController : Controller
 {
+    private readonly ApplicationDbContext _context;
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public SellerRequestsController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager)
+    {
+        _context = context;
+        _userManager = userManager;
+    }
+
     [Authorize(Roles = RoleNames.User)]
     public async Task<IActionResult> Index()
     {
-        var userId = users.GetUserId(User);
-        var requests = await db.SellerRequests
+        var userId = _userManager.GetUserId(User);
+        var requests = await _context.SellerRequests
             .Where(request => request.UserId == userId)
             .OrderByDescending(request => request.CreatedAt)
             .ToListAsync();
@@ -26,16 +37,16 @@ public class SellerRequestsController(ApplicationDbContext db, UserManager<Appli
     [Authorize(Roles = RoleNames.User)]
     public async Task<IActionResult> Create()
     {
-        var user = await users.GetUserAsync(User);
-        if (user is null)
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null)
             return Challenge();
-        if (await users.IsInRoleAsync(user, RoleNames.Seller))
+        if (await _userManager.IsInRoleAsync(user, RoleNames.Seller))
         {
             TempData["SellerRequestMessage"] = "Ai deja rolul de vânzător.";
             return RedirectToAction(nameof(Index));
         }
 
-        var pendingRequest = await db.SellerRequests.AnyAsync(request =>
+        var pendingRequest = await _context.SellerRequests.AnyAsync(request =>
             request.UserId == user.Id && request.Status == SellerRequestStatus.Pending);
         if (pendingRequest)
         {
@@ -43,7 +54,7 @@ public class SellerRequestsController(ApplicationDbContext db, UserManager<Appli
             return RedirectToAction(nameof(Index));
         }
 
-        db.SellerRequests.Add(new SellerRequest
+        _context.SellerRequests.Add(new SellerRequest
         {
             UserId = user.Id,
             Status = SellerRequestStatus.Pending,
@@ -52,7 +63,7 @@ public class SellerRequestsController(ApplicationDbContext db, UserManager<Appli
 
         try
         {
-            await db.SaveChangesAsync();
+            await _context.SaveChangesAsync();
             TempData["SellerRequestMessage"] = "Cererea a fost trimisă.";
         }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 })
@@ -63,10 +74,14 @@ public class SellerRequestsController(ApplicationDbContext db, UserManager<Appli
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
     public async Task<IActionResult> Manage()
     {
-        var requests = await db.SellerRequests
+        if (!User.IsInRole(RoleNames.Admin))
+        {
+            return Forbid();
+        }
+
+        var requests = await _context.SellerRequests
             .Include(request => request.User)
             .Where(request => request.Status == SellerRequestStatus.Pending)
             .OrderBy(request => request.CreatedAt)
@@ -75,10 +90,14 @@ public class SellerRequestsController(ApplicationDbContext db, UserManager<Appli
     }
 
     [HttpGet]
-    [Authorize(Roles = RoleNames.Admin)]
     public async Task<IActionResult> ActiveSellers()
     {
-        var sellers = await users.GetUsersInRoleAsync(RoleNames.Seller);
+        if (!User.IsInRole(RoleNames.Admin))
+        {
+            return Forbid();
+        }
+
+        var sellers = await _userManager.GetUsersInRoleAsync(RoleNames.Seller);
         var accounts = sellers
             .Select(seller => seller.Email ?? seller.UserName ?? seller.Id)
             .OrderBy(account => account, StringComparer.OrdinalIgnoreCase)
@@ -87,31 +106,49 @@ public class SellerRequestsController(ApplicationDbContext db, UserManager<Appli
     }
 
     [HttpPost]
-    [Authorize(Roles = RoleNames.Admin)]
-    public Task<IActionResult> Approve(int id) => DecideAsync(id, SellerRequestStatus.Approved);
+    public async Task<IActionResult> Approve(int id)
+    {
+        if (!User.IsInRole(RoleNames.Admin))
+        {
+            return Forbid();
+        }
+
+        return await DecideAsync(id, SellerRequestStatus.Approved);
+    }
 
     [HttpPost]
-    [Authorize(Roles = RoleNames.Admin)]
-    public Task<IActionResult> Reject(int id) => DecideAsync(id, SellerRequestStatus.Rejected);
+    public async Task<IActionResult> Reject(int id)
+    {
+        if (!User.IsInRole(RoleNames.Admin))
+        {
+            return Forbid();
+        }
+
+        return await DecideAsync(id, SellerRequestStatus.Rejected);
+    }
 
     private async Task<IActionResult> DecideAsync(int id, SellerRequestStatus status)
     {
-        var request = await db.SellerRequests.Include(item => item.User)
+        var request = await _context.SellerRequests.Include(item => item.User)
             .SingleOrDefaultAsync(item => item.Id == id && item.Status == SellerRequestStatus.Pending);
-        if (request is null || request.User is not ApplicationUser requester)
+        if (request == null || request.User == null)
+        {
             return NotFound();
+        }
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        var requester = request.User;
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         request.Status = status;
         request.DecidedAt = DateTime.UtcNow;
 
         try
         {
-            await db.SaveChangesAsync();
+            await _context.SaveChangesAsync();
 
-            if (status == SellerRequestStatus.Approved && !await users.IsInRoleAsync(requester, RoleNames.Seller))
+            if (status == SellerRequestStatus.Approved && !await _userManager.IsInRoleAsync(requester, RoleNames.Seller))
             {
-                var result = await users.AddToRoleAsync(requester, RoleNames.Seller);
+                var result = await _userManager.AddToRoleAsync(requester, RoleNames.Seller);
                 if (!result.Succeeded)
                 {
                     TempData["SellerRequestMessage"] = "Rolul de vânzător nu a putut fi acordat.";

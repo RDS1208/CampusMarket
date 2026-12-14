@@ -1,0 +1,32 @@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Moderare anunțuri";
+}
+
+<h1>@ViewData["Title"]</h1>
+<partial name="_ProductMessages" />
+
+@if (Model.Count == 0)
+{
+    <p>Nu sunt anunțuri în așteptare.</p>
+}
+
+@foreach (var product in Model)
+{
+    <section class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5"><a asp-action="Details" asp-route-id="@product.Id">@product.Title</a></h2>
+            <p>@product.Category?.Name · @product.Price.ToString("0.00") RON · @product.Stock buc.</p>
+            <form asp-action="Moderate" asp-route-id="@product.Id" method="post">
+                <input type="hidden" name="version" value="@Convert.ToBase64String(product.RowVersion)" />
+                <div class="mb-3">
+                    <label class="form-label" for="feedback-@product.Id">Feedback pentru vânzător</label>
+                    <textarea class="form-control" id="feedback-@product.Id" name="feedback" rows="2" maxlength="500"></textarea>
+                    <div class="form-text">Scrie un motiv dacă respingi anunțul.</div>
+                </div>
+                <button class="btn btn-success" name="decision" value="Approved">Aprobă</button>
+                <button class="btn btn-outline-danger" name="decision" value="Rejected">Respinge</button>
+            </form>
+        </div>
+    </section>
+}

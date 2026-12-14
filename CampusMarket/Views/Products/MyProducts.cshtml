@@ -1,0 +1,42 @@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Anunțurile mele";
+}
+
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+    <h1 class="mb-0">@ViewData["Title"]</h1>
+    <a class="btn btn-primary align-self-center" asp-action="Create">Propune anunț</a>
+</div>
+<partial name="_ProductMessages" />
+
+@if (Model.Count == 0)
+{
+    <p>Nu ai propus încă niciun anunț.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Anunț</th>
+                    <th scope="col">Stare</th>
+                    <th scope="col">Acțiuni</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model)
+                {
+                    <tr>
+                        <td><a asp-action="Details" asp-route-id="@product.Id">@product.Title</a></td>
+                        <td>@Html.DisplayFor(_ => product.Status)</td>
+                        <td>
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@product.Id">Editează</a>
+                            <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@product.Id">Șterge</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

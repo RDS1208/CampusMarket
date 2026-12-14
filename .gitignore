@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local product uploads
+/CampusMarket/App_Data/ProductImages/
+/CampusMarket/wwwroot/images/products/

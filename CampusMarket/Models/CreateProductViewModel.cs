@@ -14,7 +14,6 @@ namespace CampusMarket.Models
         [Display(Name = "Descriere")]
         public string Description { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Imaginea produsului este obligatorie.")]
         [Display(Name = "Imagine produs")]
         public IFormFile? ImageFile { get; set; }
 

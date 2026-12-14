@@ -1,0 +1,23 @@
+@model CreateProductViewModel
+@{
+    ViewData["Title"] = "Editează anunțul";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1>@ViewData["Title"]</h1>
+        <partial name="_ProductMessages" />
+        <p>După salvare, anunțul va reveni în așteptare. Lasă imaginea necompletată pentru a o păstra pe cea actuală.</p>
+        <form asp-action="Edit" asp-route-id="@ViewData["ProductId"]" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="version" value="@ViewData["Version"]" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <partial name="_ProductFields" model="Model" />
+            <button type="submit" class="btn btn-primary">Trimite din nou spre aprobare</button>
+            <a asp-action="MyProducts" class="btn btn-outline-secondary">Renunță</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,13 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace CampusMarket.Models;
-
-public enum SellerRequestStatus
+namespace CampusMarket.Models
 {
-    [Display(Name = "În așteptare")]
-    Pending = 0,
-    [Display(Name = "Aprobată")]
-    Approved = 1,
-    [Display(Name = "Respinsă")]
-    Rejected = 2
+
+    public enum SellerRequestStatus
+    {
+        [Display(Name = "În așteptare")]
+        Pending = 0,
+        [Display(Name = "Aprobată")]
+        Approved = 1,
+        [Display(Name = "Respinsă")]
+        Rejected = 2
+    }
 }

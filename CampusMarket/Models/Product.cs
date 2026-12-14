@@ -67,6 +67,9 @@ namespace CampusMarket.Models
         [StringLength(500)]
         public string? AdminFeedback { get; set; }
 
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = [];
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Relația 1-la-M cu Category (ștergere în cascadă!)
@@ -78,7 +81,7 @@ namespace CampusMarket.Models
         // Cheia străină către Vânzător (AspNetUsers / ApplicationUser)
         [Required]
         public string SellerId { get; set; } = string.Empty;
-        // TODO după merge Cerința 1 (ApplicationUser):
+        // Utilizatorul care a propus anunțul.
         // public ApplicationUser? Seller { get; set; }
     }
 }

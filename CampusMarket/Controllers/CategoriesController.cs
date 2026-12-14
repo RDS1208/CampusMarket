@@ -1,12 +1,10 @@
 ﻿using CampusMarket.Data;
 using CampusMarket.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.Controllers
 {
-    [Authorize(Roles = "Admin")]
     public class CategoriesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -19,6 +17,11 @@ namespace CampusMarket.Controllers
         // GET: /Categories
         public async Task<IActionResult> Index()
         {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
             var categories = await _context.Categories
                 .OrderBy(c => c.Name)
                 .ToListAsync();
@@ -29,14 +32,23 @@ namespace CampusMarket.Controllers
         // GET: /Categories/Create
         public IActionResult Create()
         {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
             return View();
         }
 
         // POST: /Categories/Create
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Category category)
         {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
             category.Name = category.Name?.Trim() ?? string.Empty;
 
             if (await _context.Categories.AnyAsync(c => c.Name.ToLower() == category.Name.ToLower()))
@@ -59,18 +71,33 @@ namespace CampusMarket.Controllers
         // GET: /Categories/Edit/5
         public async Task<IActionResult> Edit(int id)
         {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
             var category = await _context.Categories.FindAsync(id);
-            if (category == null) return NotFound();
+            if (category == null)
+            {
+                return NotFound();
+            }
 
             return View(category);
         }
 
         // POST: /Categories/Edit/5
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Category category)
         {
-            if (id != category.Id) return BadRequest();
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
+            if (id != category.Id)
+            {
+                return BadRequest();
+            }
 
             category.Name = category.Name?.Trim() ?? string.Empty;
 
@@ -94,19 +121,34 @@ namespace CampusMarket.Controllers
         // GET: /Categories/Delete/5
         public async Task<IActionResult> Delete(int id)
         {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
             var category = await _context.Categories.FindAsync(id);
-            if (category == null) return NotFound();
+            if (category == null)
+            {
+                return NotFound();
+            }
 
             return View(category);
         }
 
         // POST: /Categories/Delete/5
         [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
             var category = await _context.Categories.FindAsync(id);
-            if (category == null) return NotFound();
+            if (category == null)
+            {
+                return NotFound();
+            }
 
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();

@@ -3,18 +3,11 @@
 @{
     ViewData["Title"] = Model.Title;
 
-    var conditionLabel = Model.Condition switch
+    var statusClass = Model.Status switch
     {
-        CampusMarket.Models.ProductCondition.Nou => "Nou",
-        CampusMarket.Models.ProductCondition.CaNou => "Ca nou",
-        _ => "Folosit"
-    };
-
-    var (statusLabel, statusClass) = Model.Status switch
-    {
-        CampusMarket.Models.ProductStatus.Approved => ("Aprobat", "bg-success"),
-        CampusMarket.Models.ProductStatus.Rejected => ("Respins", "bg-danger"),
-        _ => ("În așteptare", "bg-warning text-dark")
+        CampusMarket.Models.ProductStatus.Approved => "bg-success",
+        CampusMarket.Models.ProductStatus.Rejected => "bg-danger",
+        _ => "bg-warning text-dark"
     };
 }
 
@@ -25,14 +18,14 @@
 <div class="card shadow-sm">
     <div class="row g-0">
         <div class="col-md-5 p-3 d-flex align-items-center justify-content-center bg-light">
-            <img src="@Model.ImagePath" alt="@Model.Title" class="product-detail-img" />
+            <img src="@Url.Action("Image", "Products", new { id = Model.Id })" alt="@Model.Title" class="product-detail-img" />
         </div>
         <div class="col-md-7">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap gap-2 mb-2">
                     <span class="badge bg-secondary">@Model.Category?.Name</span>
-                    <span class="badge bg-info text-dark">Stare produs: @conditionLabel</span>
-                    <span class="badge @statusClass">Status anunț: @statusLabel</span>
+                    <span class="badge bg-info text-dark">Stare produs: @Html.DisplayFor(_ => Model.Condition)</span>
+                    <span class="badge @statusClass">Status anunț: @Html.DisplayFor(_ => Model.Status)</span>
                 </div>
 
                 <h2 class="card-title fw-bold mb-2">@Model.Title</h2>

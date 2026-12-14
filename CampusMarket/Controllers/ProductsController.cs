@@ -1,9 +1,10 @@
-﻿using System.Security.Claims;
-using CampusMarket.Data;
+﻿using CampusMarket.Data;
 using CampusMarket.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMarket.Controllers
@@ -12,13 +13,18 @@ namespace CampusMarket.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
-        public ProductsController(ApplicationDbContext context, IWebHostEnvironment env)
+        public ProductsController(
+            ApplicationDbContext context,
+            IWebHostEnvironment env,
+            UserManager<ApplicationUser> userManager)
         {
             _context = context;
             _env = env;
+            _userManager = userManager;
         }
 
         // GET: /Products (Catalog public — doar anunțurile aprobate)
@@ -27,8 +33,7 @@ namespace CampusMarket.Controllers
         {
             var query = _context.Products
                 .Include(p => p.Category)
-                .Where(p => p.Status == ProductStatus.Approved)
-                .AsQueryable();
+                .Where(p => p.Status == ProductStatus.Approved);
 
             if (categoryId.HasValue)
             {
@@ -52,12 +57,13 @@ namespace CampusMarket.Controllers
                 .Include(p => p.Category)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
-            if (product == null) return NotFound();
+            if (product == null)
+            {
+                return NotFound();
+            }
 
-            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var isOwnerOrAdmin = User.IsInRole("Admin") || (!string.IsNullOrEmpty(currentUserId) && product.SellerId == currentUserId);
-
-            if (product.Status != ProductStatus.Approved && !isOwnerOrAdmin)
+            var canManage = CanViewPrivateProduct(product);
+            if (product.Status != ProductStatus.Approved && !canManage)
             {
                 return NotFound();
             }
@@ -65,8 +71,29 @@ namespace CampusMarket.Controllers
             return View(product);
         }
 
+        [AllowAnonymous]
+        [HttpGet]
+        public async Task<IActionResult> Image(int id)
+        {
+            var product = await _context.Products.FindAsync(id);
+            if (product == null || (product.Status != ProductStatus.Approved && !CanViewPrivateProduct(product)))
+                return NotFound();
+
+            var fileName = Path.GetFileName(product.ImagePath);
+            var provider = new FileExtensionContentTypeProvider();
+            if (!AllowedExtensions.Contains(Path.GetExtension(fileName).ToLowerInvariant()) ||
+                !provider.TryGetContentType(fileName, out var contentType))
+                return NotFound();
+
+            var path = Path.Combine(_env.ContentRootPath, "App_Data", "ProductImages", fileName);
+            if (!System.IO.File.Exists(path))
+                path = Path.Combine(_env.WebRootPath, "images", "products", fileName);
+
+            return System.IO.File.Exists(path) ? PhysicalFile(path, contentType) : NotFound();
+        }
+
         // GET: /Products/Create (doar Vânzător)
-        [Authorize(Roles = "Seller")]
+        [Authorize(Roles = RoleNames.Seller)]
         public async Task<IActionResult> Create()
         {
             await PopulateCategoriesAsync();
@@ -75,27 +102,10 @@ namespace CampusMarket.Controllers
 
         // POST: /Products/Create
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Seller")]
+        [Authorize(Roles = RoleNames.Seller)]
         public async Task<IActionResult> Create(CreateProductViewModel model)
         {
-            if (model.ImageFile == null || model.ImageFile.Length == 0)
-            {
-                ModelState.AddModelError(nameof(model.ImageFile), "Imaginea produsului este obligatorie.");
-            }
-            else
-            {
-                var ext = Path.GetExtension(model.ImageFile.FileName).ToLowerInvariant();
-                if (!AllowedExtensions.Contains(ext))
-                {
-                    ModelState.AddModelError(nameof(model.ImageFile), "Sunt permise doar imagini .jpg, .jpeg, .png sau .webp.");
-                }
-            }
-
-            if (!await _context.Categories.AnyAsync(c => c.Id == model.CategoryId))
-            {
-                ModelState.AddModelError(nameof(model.CategoryId), "Selectează o categorie validă.");
-            }
+            await ValidateProductAsync(model, imageRequired: true);
 
             if (!ModelState.IsValid)
             {
@@ -103,20 +113,7 @@ namespace CampusMarket.Controllers
                 return View(model);
             }
 
-            // Salvarea imaginii în wwwroot/images/products/
-            var uploadsFolder = Path.Combine(_env.WebRootPath, "images", "products");
-            Directory.CreateDirectory(uploadsFolder);
-
-            var extension = Path.GetExtension(model.ImageFile!.FileName).ToLowerInvariant();
-            var uniqueFileName = $"{Guid.NewGuid()}{extension}";
-            var fullPath = Path.Combine(uploadsFolder, uniqueFileName);
-
-            using (var stream = new FileStream(fullPath, FileMode.Create))
-            {
-                await model.ImageFile.CopyToAsync(stream);
-            }
-
-            var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var sellerId = _userManager.GetUserId(User);
             if (string.IsNullOrEmpty(sellerId))
             {
                 return Challenge();
@@ -126,7 +123,7 @@ namespace CampusMarket.Controllers
             {
                 Title = model.Title.Trim(),
                 Description = model.Description.Trim(),
-                ImagePath = $"/images/products/{uniqueFileName}",
+                ImagePath = await SaveImageAsync(model.ImageFile!),
                 Price = model.Price,
                 Stock = model.Stock,
                 Condition = model.Condition,
@@ -141,6 +138,222 @@ namespace CampusMarket.Controllers
 
             TempData["Success"] = "Anunțul a fost propus și se află în starea \"În așteptare\" până la aprobarea administratorului.";
             return RedirectToAction(nameof(Details), new { id = product.Id });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Moderation()
+        {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
+            var pending = await _context.Products.Include(product => product.Category)
+                .Where(product => product.Status == ProductStatus.Pending)
+                .OrderBy(product => product.CreatedAt)
+                .ToListAsync();
+            return View(pending);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Moderate(int id, ProductStatus decision, string? feedback, string? version)
+        {
+            if (!User.IsInRole(RoleNames.Admin))
+            {
+                return Forbid();
+            }
+
+            feedback = feedback?.Trim();
+            if ((decision != ProductStatus.Approved && decision != ProductStatus.Rejected) ||
+                feedback?.Length > 500 || (decision == ProductStatus.Rejected && string.IsNullOrEmpty(feedback)))
+            {
+                TempData["Error"] = "La respingere, scrie un feedback de maximum 500 de caractere.";
+                return RedirectToAction(nameof(Moderation));
+            }
+
+            var product = await _context.Products.FindAsync(id);
+            if (product == null)
+                return NotFound();
+
+            if (product.Status != ProductStatus.Pending || version != Convert.ToBase64String(product.RowVersion))
+            {
+                TempData["Error"] = "Anunțul a fost modificat sau procesat. Verifică versiunea curentă.";
+                return RedirectToAction(nameof(Moderation));
+            }
+
+            product.Status = decision;
+            product.AdminFeedback = string.IsNullOrEmpty(feedback) ? "Anunțul a fost aprobat." : feedback;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                TempData["Success"] = decision == ProductStatus.Approved ? "Anunț aprobat." : "Anunț respins.";
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                TempData["Error"] = "Anunțul a fost modificat sau procesat. Verifică versiunea curentă.";
+            }
+
+            return RedirectToAction(nameof(Moderation));
+        }
+
+        [HttpGet]
+        [Authorize(Roles = RoleNames.Seller)]
+        public async Task<IActionResult> MyProducts()
+        {
+            var sellerId = _userManager.GetUserId(User);
+            var products = await _context.Products.Where(product => product.SellerId == sellerId)
+                .OrderByDescending(product => product.CreatedAt)
+                .ToListAsync();
+            return View(products);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = RoleNames.Seller)]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var product = await FindOwnProductAsync(id);
+            if (product == null)
+                return NotFound();
+
+            await PopulateCategoriesAsync(product.CategoryId);
+            SetEditViewData(product);
+            return View(new CreateProductViewModel
+            {
+                Title = product.Title,
+                Description = product.Description,
+                Price = product.Price,
+                Stock = product.Stock,
+                Condition = product.Condition,
+                CategoryId = product.CategoryId
+            });
+        }
+
+        [HttpPost]
+        [Authorize(Roles = RoleNames.Seller)]
+        public async Task<IActionResult> Edit(int id, CreateProductViewModel model, string? version)
+        {
+            var product = await FindOwnProductAsync(id);
+            if (product == null)
+                return NotFound();
+
+            if (version != Convert.ToBase64String(product.RowVersion))
+            {
+                TempData["Error"] = "Anunțul s-a schimbat. Verifică datele și reia editarea.";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            await ValidateProductAsync(model, imageRequired: false);
+            if (!ModelState.IsValid)
+            {
+                await PopulateCategoriesAsync(model.CategoryId);
+                SetEditViewData(product);
+                return View(model);
+            }
+
+            product.Title = model.Title.Trim();
+            product.Description = model.Description.Trim();
+            product.Price = model.Price;
+            product.Stock = model.Stock;
+            product.Condition = model.Condition;
+            product.CategoryId = model.CategoryId;
+            product.Status = ProductStatus.Pending;
+            product.AdminFeedback = null;
+            if (model.ImageFile != null)
+                product.ImagePath = await SaveImageAsync(model.ImageFile);
+
+            try
+            {
+                // Invalidate any moderation form opened before this edit, even if the submitted data is identical.
+                _context.Entry(product).Property(item => item.Status).IsModified = true;
+                await _context.SaveChangesAsync();
+                TempData["Success"] = "Anunțul a fost trimis din nou spre aprobare.";
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                TempData["Error"] = "Anunțul s-a schimbat. Verifică datele și reia editarea.";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            return RedirectToAction(nameof(MyProducts));
+        }
+
+        [HttpGet]
+        [Authorize(Roles = RoleNames.Seller)]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var product = await FindOwnProductAsync(id);
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            return View(product);
+        }
+
+        [HttpPost, ActionName(nameof(Delete))]
+        [Authorize(Roles = RoleNames.Seller)]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var product = await FindOwnProductAsync(id);
+            if (product == null)
+                return NotFound();
+
+            _context.Products.Remove(product);
+            try
+            {
+                await _context.SaveChangesAsync();
+                TempData["Success"] = "Anunțul a fost șters.";
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                TempData["Error"] = "Anunțul s-a schimbat. Verifică lista înainte să încerci din nou.";
+            }
+
+            return RedirectToAction(nameof(MyProducts));
+        }
+
+        private Task<Product?> FindOwnProductAsync(int id)
+        {
+            var sellerId = _userManager.GetUserId(User);
+            return _context.Products.SingleOrDefaultAsync(product => product.Id == id && product.SellerId == sellerId);
+        }
+
+        private bool CanViewPrivateProduct(Product product) =>
+            User.IsInRole(RoleNames.Admin) || _userManager.GetUserId(User) == product.SellerId;
+
+        private void SetEditViewData(Product product)
+        {
+            ViewData["ProductId"] = product.Id;
+            ViewData["Version"] = Convert.ToBase64String(product.RowVersion);
+        }
+
+        private async Task ValidateProductAsync(CreateProductViewModel model, bool imageRequired)
+        {
+            if (model.ImageFile == null)
+            {
+                if (imageRequired)
+                    ModelState.AddModelError(nameof(model.ImageFile), "Imaginea produsului este obligatorie.");
+            }
+            else if (model.ImageFile.Length == 0 ||
+                !AllowedExtensions.Contains(Path.GetExtension(model.ImageFile.FileName).ToLowerInvariant()))
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), "Încarcă o imagine .jpg, .jpeg, .png sau .webp.");
+            }
+
+            if (!await _context.Categories.AnyAsync(category => category.Id == model.CategoryId))
+                ModelState.AddModelError(nameof(model.CategoryId), "Selectează o categorie validă.");
+        }
+
+        private async Task<string> SaveImageAsync(IFormFile image)
+        {
+            var uploadsFolder = Path.Combine(_env.ContentRootPath, "App_Data", "ProductImages");
+            Directory.CreateDirectory(uploadsFolder);
+            var extension = Path.GetExtension(image.FileName).ToLowerInvariant();
+            var fileName = $"{Guid.NewGuid()}{extension}";
+            await using var stream = new FileStream(Path.Combine(uploadsFolder, fileName), FileMode.CreateNew);
+            await image.CopyToAsync(stream);
+            return $"/images/products/{fileName}";
         }
 
         private async Task PopulateCategoriesAsync(int? selectedId = null)

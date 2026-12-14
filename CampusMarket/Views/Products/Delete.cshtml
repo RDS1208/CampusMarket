@@ -1,0 +1,11 @@
+@model Product
+@{
+    ViewData["Title"] = "Șterge anunțul";
+}
+
+<h1>@ViewData["Title"]</h1>
+<p>Vrei să ștergi anunțul <strong>@Model.Title</strong>?</p>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Șterge anunțul</button>
+    <a asp-action="MyProducts" class="btn btn-outline-secondary">Renunță</a>
+</form>
