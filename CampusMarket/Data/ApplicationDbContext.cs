@@ -13,6 +13,10 @@ namespace CampusMarket.Data
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Product> Products => Set<Product>();
         public DbSet<SellerRequest> SellerRequests { get; set; }
+        public DbSet<CartItem> CartItems => Set<CartItem>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
+        public DbSet<Reservation> Reservations => Set<Reservation>();
+        public DbSet<ReservationItem> ReservationItems => Set<ReservationItem>();
         public DbSet<Review> Reviews => Set<Review>();
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -42,6 +46,33 @@ namespace CampusMarket.Data
                       .WithMany(c => c.Products)
                       .HasForeignKey(p => p.CategoryId)
                       .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<CartItem>(entity =>
+            {
+                entity.HasIndex(item => new { item.UserId, item.ProductId }).IsUnique();
+                entity.HasOne(item => item.User).WithMany().HasForeignKey(item => item.UserId);
+                entity.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId);
+            });
+
+            builder.Entity<Favorite>(entity =>
+            {
+                entity.HasIndex(item => new { item.UserId, item.ProductId }).IsUnique();
+                entity.HasOne(item => item.User).WithMany().HasForeignKey(item => item.UserId);
+                entity.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId);
+            });
+
+            builder.Entity<Reservation>(entity =>
+            {
+                entity.HasOne(reservation => reservation.User).WithMany().HasForeignKey(reservation => reservation.UserId);
+            });
+
+            builder.Entity<ReservationItem>(entity =>
+            {
+                entity.HasOne(item => item.Reservation)
+                    .WithMany(reservation => reservation.Items)
+                    .HasForeignKey(item => item.ReservationId);
+                entity.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId);
             });
 
             builder.Entity<Review>(entity =>

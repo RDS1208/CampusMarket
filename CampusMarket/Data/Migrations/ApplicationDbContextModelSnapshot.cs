@@ -87,6 +87,37 @@ namespace CampusMarket.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("CampusMarket.Models.CartItem", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProductId");
+
+                b.HasIndex("UserId", "ProductId")
+                    .IsUnique();
+
+                b.ToTable("CartItems");
+            });
+
             modelBuilder.Entity("CampusMarket.Models.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -107,6 +138,34 @@ namespace CampusMarket.Data.Migrations
 
                     b.ToTable("Categories");
                 });
+
+            modelBuilder.Entity("CampusMarket.Models.Favorite", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProductId");
+
+                b.HasIndex("UserId", "ProductId")
+                    .IsUnique();
+
+                b.ToTable("Favorites");
+            });
 
             modelBuilder.Entity("CampusMarket.Models.Product", b =>
                 {
@@ -200,6 +259,60 @@ namespace CampusMarket.Data.Migrations
 
                     b.ToTable("Reviews");
                 });
+
+            modelBuilder.Entity("CampusMarket.Models.Reservation", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("TotalPrice")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("Reservations");
+            });
+
+            modelBuilder.Entity("CampusMarket.Models.ReservationItem", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<int>("ReservationId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasColumnType("decimal(18,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProductId");
+
+                b.HasIndex("ReservationId");
+
+                b.ToTable("ReservationItems");
+            });
 
             modelBuilder.Entity("CampusMarket.Models.SellerRequest", b =>
                 {
@@ -369,6 +482,44 @@ namespace CampusMarket.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("CampusMarket.Models.CartItem", b =>
+            {
+                b.HasOne("CampusMarket.Models.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusMarket.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
+
+                b.Navigation("User");
+            });
+
+            modelBuilder.Entity("CampusMarket.Models.Favorite", b =>
+            {
+                b.HasOne("CampusMarket.Models.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusMarket.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
+
+                b.Navigation("User");
+            });
+
             modelBuilder.Entity("CampusMarket.Models.Product", b =>
                 {
                     b.HasOne("CampusMarket.Models.Category", "Category")
@@ -398,6 +549,36 @@ namespace CampusMarket.Data.Migrations
 
                     b.Navigation("User");
                 });
+
+            modelBuilder.Entity("CampusMarket.Models.Reservation", b =>
+            {
+                b.HasOne("CampusMarket.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+            modelBuilder.Entity("CampusMarket.Models.ReservationItem", b =>
+            {
+                b.HasOne("CampusMarket.Models.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusMarket.Models.Reservation", "Reservation")
+                    .WithMany("Items")
+                    .HasForeignKey("ReservationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Product");
+
+                b.Navigation("Reservation");
+            });
 
             modelBuilder.Entity("CampusMarket.Models.SellerRequest", b =>
                 {
@@ -462,19 +643,24 @@ namespace CampusMarket.Data.Migrations
                 });
 
             modelBuilder.Entity("CampusMarket.Models.ApplicationUser", b =>
-                {
-                    b.Navigation("Reviews");
-                });
+            {
+                b.Navigation("Reviews");
+            });
 
             modelBuilder.Entity("CampusMarket.Models.Category", b =>
-                {
-                    b.Navigation("Products");
-                });
+            {
+                b.Navigation("Products");
+            });
 
             modelBuilder.Entity("CampusMarket.Models.Product", b =>
-                {
-                    b.Navigation("Reviews");
-                });
+            {
+                b.Navigation("Reviews");
+            });
+
+            modelBuilder.Entity("CampusMarket.Models.Reservation", b =>
+            {
+                b.Navigation("Items");
+            });
 #pragma warning restore 612, 618
         }
     }

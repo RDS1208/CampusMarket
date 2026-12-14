@@ -9,6 +9,8 @@
         CampusMarket.Models.ProductStatus.Rejected => "bg-danger",
         _ => "bg-warning text-dark"
     };
+    var isOwner = User.Identity?.IsAuthenticated == true &&
+        User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.SellerId;
 }
 
 <div class="mb-3">
@@ -43,6 +45,30 @@
                         <span class="text-danger fw-semibold">Produsul nu mai este disponibil.</span>
                     }
                 </p>
+
+                @if (Model.Status == CampusMarket.Models.ProductStatus.Approved)
+                {
+                    @if (isOwner)
+                    {
+                        <div class="alert alert-info">Nu poți rezerva propriile produse.</div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            @if (Model.Stock > 0)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" asp-route-productId="@Model.Id" method="post">
+                                    <input type="hidden" name="productId" value="@Model.Id" />
+                                    <button type="submit" class="btn btn-primary">Adaugă în coș</button>
+                                </form>
+                            }
+                            <form asp-controller="Favorites" asp-action="Add" asp-route-productId="@Model.Id" method="post">
+                                <input type="hidden" name="productId" value="@Model.Id" />
+                                <button type="submit" class="btn btn-outline-danger">Adaugă la favorite</button>
+                            </form>
+                        </div>
+                    }
+                }
 
                 <h5>Descriere</h5>
                 <p class="card-text" style="white-space: pre-line;">@Model.Description</p>
