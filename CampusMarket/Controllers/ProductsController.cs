@@ -27,13 +27,23 @@ namespace CampusMarket.Controllers
             _userManager = userManager;
         }
 
-        // GET: /Products (Catalog public — doar anunțurile aprobate)
+        // GET: /Products (Catalog public — doar anunțurile aprobate, cu căutare, filtre și sortare)
         [AllowAnonymous]
-        public async Task<IActionResult> Index(int? categoryId)
+        public async Task<IActionResult> Index(
+            string? search,
+            int? categoryId,
+            ProductCondition? condition,
+            string? sort)
         {
             var query = _context.Products
                 .Include(p => p.Category)
                 .Where(p => p.Status == ProductStatus.Approved);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                query = query.Where(p => p.Title.Contains(term));
+            }
 
             if (categoryId.HasValue)
             {
@@ -42,10 +52,28 @@ namespace CampusMarket.Controllers
                 ViewBag.SelectedCategoryName = selectedCategory?.Name;
             }
 
-            var products = await query
-                .OrderByDescending(p => p.CreatedAt)
-                .ToListAsync();
+            if (condition.HasValue)
+            {
+                query = query.Where(p => p.Condition == condition.Value);
+            }
 
+            query = sort switch
+            {
+                "price_asc" => query.OrderBy(p => p.Price).ThenByDescending(p => p.CreatedAt),
+                "price_desc" => query.OrderByDescending(p => p.Price).ThenByDescending(p => p.CreatedAt),
+                // Pregătit pentru CM-07 (când colegul adaugă Reviews, se sortează după media ratingurilor)
+                "rating_desc" => query.OrderByDescending(p => p.CreatedAt),
+                "rating_asc" => query.OrderBy(p => p.CreatedAt),
+                _ => query.OrderByDescending(p => p.CreatedAt)
+            };
+
+            await PopulateCategoriesAsync(categoryId);
+            ViewBag.Search = search;
+            ViewBag.CategoryId = categoryId;
+            ViewBag.Condition = condition;
+            ViewBag.Sort = sort;
+
+            var products = await query.ToListAsync();
             return View(products);
         }
 
