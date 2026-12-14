@@ -98,37 +98,28 @@ public class SellerRequestsController : Controller
         }
 
         var sellers = await _userManager.GetUsersInRoleAsync(RoleNames.Seller);
-        var accounts = sellers
-            .Select(seller => seller.Email ?? seller.UserName ?? seller.Id)
-            .OrderBy(account => account, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        return View(accounts);
+        return View(sellers.OrderBy(s => s.Email).ToList());
     }
 
     [HttpPost]
     public async Task<IActionResult> Approve(int id)
     {
-        if (!User.IsInRole(RoleNames.Admin))
-        {
-            return Forbid();
-        }
-
         return await DecideAsync(id, SellerRequestStatus.Approved);
     }
 
     [HttpPost]
     public async Task<IActionResult> Reject(int id)
     {
-        if (!User.IsInRole(RoleNames.Admin))
-        {
-            return Forbid();
-        }
-
         return await DecideAsync(id, SellerRequestStatus.Rejected);
     }
 
     private async Task<IActionResult> DecideAsync(int id, SellerRequestStatus status)
     {
+        if (!User.IsInRole(RoleNames.Admin))
+        {
+            return Forbid();
+        }
+
         var request = await _context.SellerRequests.Include(item => item.User)
             .SingleOrDefaultAsync(item => item.Id == id && item.Status == SellerRequestStatus.Pending);
         if (request == null || request.User == null)

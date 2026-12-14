@@ -1,4 +1,4 @@
-@model IReadOnlyList<string>
+@model List<ApplicationUser>
 @{
     ViewData["Title"] = "Vânzători activi";
 }
@@ -12,9 +12,9 @@
 else
 {
     <ul class="list-group">
-        @foreach (var account in Model)
+        @foreach (var seller in Model)
         {
-            <li class="list-group-item">@account</li>
+            <li class="list-group-item">@seller.Email</li>
         }
     </ul>
 }

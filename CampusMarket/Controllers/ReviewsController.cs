@@ -24,9 +24,8 @@ namespace CampusMarket.Controllers
         [HttpGet]
         public async Task<IActionResult> Write(int productId)
         {
-            var product = await _context.Products
-                .FirstOrDefaultAsync(item => item.Id == productId && item.Status == ProductStatus.Approved);
-            if (product == null)
+            var product = await _context.Products.FindAsync(productId);
+            if (product == null || product.Status != ProductStatus.Approved)
             {
                 return NotFound();
             }
@@ -46,9 +45,8 @@ namespace CampusMarket.Controllers
         [HttpPost]
         public async Task<IActionResult> Save(ReviewInputViewModel model)
         {
-            var product = await _context.Products
-                .FirstOrDefaultAsync(item => item.Id == model.ProductId && item.Status == ProductStatus.Approved);
-            if (product == null)
+            var product = await _context.Products.FindAsync(model.ProductId);
+            if (product == null || product.Status != ProductStatus.Approved)
             {
                 return NotFound();
             }
@@ -94,51 +92,41 @@ namespace CampusMarket.Controllers
         [HttpPost]
         public async Task<IActionResult> DeleteRating(int id)
         {
-            var review = await FindOwnReviewAsync(id);
-            if (review == null)
+            var review = await _context.Reviews.FindAsync(id);
+            if (review == null || review.UserId != _userManager.GetUserId(User))
             {
                 return NotFound();
             }
 
-            var productId = review.ProductId;
             review.Rating = null;
-            RemoveIfEmpty(review);
+            if (review.Comment == null)
+            {
+                _context.Reviews.Remove(review);
+            }
             await _context.SaveChangesAsync();
 
             TempData["Success"] = "Ratingul a fost șters.";
-            return RedirectToAction("Details", "Products", new { id = productId });
+            return RedirectToAction("Details", "Products", new { id = review.ProductId });
         }
 
         [HttpPost]
         public async Task<IActionResult> DeleteComment(int id)
         {
-            var review = await FindOwnReviewAsync(id);
-            if (review == null)
+            var review = await _context.Reviews.FindAsync(id);
+            if (review == null || review.UserId != _userManager.GetUserId(User))
             {
                 return NotFound();
             }
 
-            var productId = review.ProductId;
             review.Comment = null;
-            RemoveIfEmpty(review);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Comentariul a fost șters.";
-            return RedirectToAction("Details", "Products", new { id = productId });
-        }
-
-        private Task<Review?> FindOwnReviewAsync(int id)
-        {
-            var userId = _userManager.GetUserId(User);
-            return _context.Reviews.SingleOrDefaultAsync(review => review.Id == id && review.UserId == userId);
-        }
-
-        private void RemoveIfEmpty(Review review)
-        {
-            if (review.Rating == null && string.IsNullOrWhiteSpace(review.Comment))
+            if (review.Rating == null)
             {
                 _context.Reviews.Remove(review);
             }
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Comentariul a fost șters.";
+            return RedirectToAction("Details", "Products", new { id = review.ProductId });
         }
     }
 }

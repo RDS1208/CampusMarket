@@ -489,3 +489,7 @@ $RECYCLE.BIN/
 # Local product uploads
 /CampusMarket/App_Data/ProductImages/
 /CampusMarket/wwwroot/images/products/
+!/CampusMarket/wwwroot/images/products/
+/CampusMarket/wwwroot/images/products/*
+!/CampusMarket/wwwroot/images/products/seed-*.jpg
+!/CampusMarket/wwwroot/images/products/IMAGE_SOURCES.md

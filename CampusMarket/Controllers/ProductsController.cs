@@ -98,12 +98,8 @@ namespace CampusMarket.Controllers
                 return NotFound();
             }
 
-            var ratings = product.Reviews
-                .Where(review => review.Rating.HasValue)
-                .Select(review => review.Rating!.Value)
-                .ToList();
-            ViewBag.AverageRating = ratings.Count == 0 ? (double?)null : ratings.Average();
-            ViewBag.RatingCount = ratings.Count;
+            ViewBag.AverageRating = product.Reviews.Average(r => r.Rating);
+            ViewBag.RatingCount = product.Reviews.Count(r => r.Rating != null);
             ViewBag.CurrentUserId = _userManager.GetUserId(User);
 
             return View(product);
