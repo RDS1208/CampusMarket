@@ -30,6 +30,19 @@
                         <!-- Categorii dinamice pentru filtrare -->
                         @await Component.InvokeAsync("CategoriesMenu")
 
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Favorites" asp-action="Index">Favorite</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Cart" asp-action="Index">Coș</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Cart" asp-action="MyReservations">Rezervările mele</a>
+                            </li>
+                        }
+
                         @if (User.IsInRole(RoleNames.User))
                         {
                             <li class="nav-item">

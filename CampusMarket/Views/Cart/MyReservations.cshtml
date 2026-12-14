@@ -1,0 +1,36 @@
+@model IEnumerable<CampusMarket.Models.Reservation>
+
+@{
+    ViewData["Title"] = "Rezervările mele";
+}
+
+<h2 class="mb-4">Rezervările mele</h2>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nu ai încă rezervări.</div>
+}
+else
+{
+    @foreach (var reservation in Model)
+    {
+        <section class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between">
+                <strong>Rezervarea #@reservation.Id</strong>
+                <span>@reservation.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in reservation.Items)
+                    {
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>@(item.Product?.Title ?? "Produs indisponibil") × @item.Quantity</span>
+                            <span>@((item.UnitPrice * item.Quantity).ToString("0.00")) RON</span>
+                        </li>
+                    }
+                </ul>
+                <div class="text-end fw-bold mt-3">Total: @reservation.TotalPrice.ToString("0.00") RON</div>
+            </div>
+        </section>
+    }
+}

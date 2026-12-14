@@ -1,0 +1,54 @@
+@model IEnumerable<CampusMarket.Models.Favorite>
+
+@{
+    ViewData["Title"] = "Favorite";
+}
+
+<h2 class="mb-4">Favorite</h2>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nu ai produse favorite.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        @foreach (var favorite in Model)
+        {
+            <div class="col">
+                <article class="card h-100 shadow-sm">
+                    @if (favorite.Product?.Status == CampusMarket.Models.ProductStatus.Approved)
+                    {
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@favorite.ProductId">@favorite.Product.Title</a>
+                            </h5>
+                            <p class="card-text fw-semibold">@favorite.Product.Price.ToString("0.00") RON</p>
+                            <p class="small text-muted">Stoc: @favorite.Product.Stock</p>
+                        </div>
+                        <div class="card-footer bg-white d-flex gap-2">
+                            <form asp-action="MoveToCart" method="post" class="flex-grow-1">
+                                <input type="hidden" name="productId" value="@favorite.ProductId" />
+                                <button type="submit" class="btn btn-primary btn-sm w-100" disabled="@(favorite.Product.Stock <= 0)">Mută în coș</button>
+                            </form>
+                            <form asp-action="Remove" method="post">
+                                <input type="hidden" name="id" value="@favorite.Id" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Elimină</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="card-body">Produs indisponibil</div>
+                        <div class="card-footer bg-white">
+                            <form asp-action="Remove" method="post">
+                                <input type="hidden" name="id" value="@favorite.Id" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Elimină</button>
+                            </form>
+                        </div>
+                    }
+                </article>
+            </div>
+        }
+    </div>
+}
